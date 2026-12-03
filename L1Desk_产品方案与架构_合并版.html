@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L1 Desk · 产品方案与架构设计（合并版）</title>
+<style>
+
+  :root{
+    --bg:#F4F4F0; --card:#FFFFFF; --ink:#14161A; --ink2:#464C55; --ink3:#878E98;
+    --line:#E3E3DC; --line2:#EFEFE9;
+    --accent:#E4552B; --accent-soft:#FDEDE7;
+    --blue:#1F6FEB; --blue-soft:#EAF1FE;
+    --good:#15803D; --good-soft:#E9F6EC;
+    --warn:#B45309; --warn-soft:#FDF2E2;
+    --bad:#B3261E; --bad-soft:#FCECEA;
+    --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.72;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{display:flex;max-width:1400px;margin:0 auto}
+  .toc{width:210px;flex:0 0 210px;position:sticky;top:0;height:100vh;
+    padding:30px 16px 30px 22px;display:flex;flex-direction:column;border-right:1px solid var(--line);overflow-y:auto}
+  .toc-brand{font-weight:700;font-size:15px;margin-bottom:3px}
+  .toc-brand span{color:var(--accent)}
+  .toc-sub{font-size:10.5px;color:var(--ink3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:22px}
+  .toc a{display:flex;gap:9px;align-items:baseline;padding:5px 8px;border-radius:8px;
+    font-size:12.5px;color:var(--ink3);transition:.18s;margin-bottom:1px}
+  .toc a i{font-style:normal;font-family:var(--mono);font-size:10px;opacity:.6;width:15px}
+  .toc a:hover{color:var(--ink);background:#ECECE6}
+  .toc a.on{color:var(--ink);background:#EAEAE3;font-weight:600}
+  .toc a.on i{color:var(--accent);opacity:1}
+  .toc-foot{margin-top:auto;font-size:10.5px;color:var(--ink3);line-height:1.6;border-top:1px solid var(--line);padding-top:13px}
+  @media(max-width:1080px){.toc{display:none}}
+  main{flex:1;min-width:0;padding:0 40px 100px}
+
+  .hero{background:#14161A;color:#F2F2EE;border-radius:0 0 28px 28px;
+    margin:0 -40px 42px;padding:56px 48px 38px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-110px;top:-150px;width:400px;height:400px;
+    background:radial-gradient(circle,rgba(228,85,43,.42),transparent 62%);filter:blur(8px)}
+  .tagline{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;color:#B9B9B2;border:1px solid #33373D;border-radius:99px;padding:5px 13px;margin-bottom:20px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;
+    box-shadow:0 0 0 0 rgba(228,85,43,.7);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(228,85,43,.55)}70%{box-shadow:0 0 0 9px rgba(228,85,43,0)}100%{box-shadow:0 0 0 0 rgba(228,85,43,0)}}
+  h1{font-size:38px;line-height:1.18;margin:0 0 14px;letter-spacing:-.02em;font-weight:750}
+  h1 em{font-style:normal;color:#FF8062}
+  .hero p.lead{font-size:16px;color:#C6C6BF;max-width:700px;margin:0 0 26px;line-height:1.75}
+  .kpis{display:flex;gap:40px;flex-wrap:wrap;position:relative;z-index:1}
+  .kpi b{display:block;font-family:var(--mono);font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1}
+  .kpi span{font-size:11.5px;color:#8F8F88;letter-spacing:.05em}
+  .kpi.hot b{color:#FF8062}
+
+  section{margin-bottom:56px;scroll-margin-top:24px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+  .sec-no{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.1em;padding-top:5px}
+  h2{font-size:24px;margin:0;letter-spacing:-.01em;font-weight:700}
+  .sec-desc{color:var(--ink2);font-size:14px;max-width:860px;margin:6px 0 22px}
+  h3{font-size:15.5px;margin:30px 0 12px;font-weight:700}
+  p{margin:0 0 12px}
+  code{font-family:var(--mono);font-size:12.3px;background:#EBEBE4;padding:1px 5px;border-radius:4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:1080px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  table{width:100%;border-collapse:collapse;font-size:12.8px;background:var(--card);
+    border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th{text-align:left;font-weight:600;font-size:10.8px;letter-spacing:.05em;color:var(--ink3);
+    background:#F7F7F2;padding:9px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:9px 11px;border-bottom:1px solid var(--line2);vertical-align:top;color:var(--ink2)}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#FAFAF5}
+  td strong{color:var(--ink);font-weight:600}
+  .repo{font-family:var(--mono);font-size:11.8px;color:var(--ink);font-weight:500;word-break:break-all}
+  .star{font-family:var(--mono);font-size:11.5px;color:var(--ink3);white-space:nowrap}
+  .pill{display:inline-block;font-size:10.3px;padding:1.5px 7px;border-radius:99px;
+    border:1px solid var(--line);color:var(--ink3);font-family:var(--mono);white-space:nowrap}
+  .pill.g{background:var(--good-soft);color:var(--good);border-color:#CBE7D2}
+  .pill.w{background:var(--warn-soft);color:var(--warn);border-color:#F1DDBB}
+  .pill.b{background:var(--bad-soft);color:var(--bad);border-color:#F2CFCB}
+  .pill.bl{background:var(--blue-soft);color:var(--blue);border-color:#CFE0FB}
+
+  .alert{border-radius:14px;padding:15px 18px;font-size:13px;line-height:1.75;margin:14px 0}
+  .alert b{display:block;margin-bottom:3px;font-size:13px}
+  .alert.a-bad{background:var(--bad-soft);border:1px solid #F2CFCB;color:#7A1B14}
+  .alert.a-warn{background:var(--warn-soft);border:1px solid #F1DDBB;color:#7A4A08}
+  .alert.a-info{background:var(--blue-soft);border:1px solid #CFE0FB;color:#14428F}
+  .alert.a-good{background:var(--good-soft);border:1px solid #CBE7D2;color:#155E30}
+
+  .diff{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:13.2px;color:var(--ink2);
+    padding:8px 0;border-bottom:1px dashed var(--line2)}
+  .diff:last-child{border-bottom:none}
+  .diff .mk{font-family:var(--mono);font-size:11px;color:var(--accent);padding-top:2px}
+
+  .mod{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:15px;overflow:hidden}
+  .mod-head{display:flex;align-items:center;gap:12px;padding:15px 22px;
+    background:#FAFAF5;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .mod-no{font-family:var(--mono);font-size:12px;color:#fff;background:var(--ink);
+    padding:2px 8px;border-radius:6px}
+  .mod-head h3{margin:0;font-size:16px;flex:1}
+  .mod-body{padding:16px 22px 18px}
+  dl.spec{display:grid;grid-template-columns:80px 1fr;gap:9px 14px;margin:0;font-size:13px}
+  dl.spec dt{font-family:var(--mono);font-size:11px;color:var(--ink3);padding-top:2px}
+  dl.spec dd{margin:0;color:var(--ink2);line-height:1.75}
+  dl.spec dd b{color:var(--ink)}
+
+  .guard{display:grid;grid-template-columns:34px 1fr;gap:0;border:1px solid var(--line);
+    border-radius:12px;overflow:hidden;margin-bottom:8px;background:var(--card)}
+  .guard .gn{background:#F7F7F2;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-size:13px;color:var(--ink3);border-right:1px solid var(--line)}
+  .guard .gb{padding:11px 14px}
+  .guard .gb b{font-size:13px;display:block;margin-bottom:1px}
+  .guard .gb span{font-size:12.3px;color:var(--ink2);line-height:1.65}
+
+  .tl{position:relative;padding-left:26px}
+  .tl::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:1px;background:var(--line)}
+  .tl-item{position:relative;padding-bottom:20px}
+  .tl-item::before{content:"";position:absolute;left:-23px;top:6px;width:9px;height:9px;border-radius:50%;
+    background:var(--card);border:2px solid #C9C9C0}
+  .tl-item.now::before{border-color:var(--accent);background:var(--accent)}
+  .tl-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  .tl-h b{font-size:14px}
+  .tl-h .wk{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+  .tl-body{font-size:12.7px;color:var(--ink2);line-height:1.75}
+  .tl-body .out{color:var(--ink3);font-size:11.5px;margin-top:3px;font-family:var(--mono)}
+
+  .ask{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px 20px;margin-bottom:10px}
+  .ask .q{font-weight:700;font-size:14px;margin-bottom:5px}
+  .ask .opts{font-size:12.8px;color:var(--ink2);line-height:1.8}
+  .ask .rec{font-size:12px;color:var(--good);margin-top:6px;font-weight:600}
+
+  ul.plain{margin:0 0 12px;padding-left:18px;font-size:13.2px;color:var(--ink2)}
+  ul.plain li{margin-bottom:4px}
+  footer{border-top:1px solid var(--line);padding:22px 0 10px;font-size:11.5px;color:var(--ink3);
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s cubic-bezier(.22,1,.36,1)}
+  .rv.in{opacity:1;transform:none}
+  @media(max-width:1080px){
+    main{padding:0 20px 80px}
+    .hero{margin:0 -20px 32px;padding:40px 24px 30px;border-radius:0 0 20px 20px}
+    h1{font-size:27px}.kpis{gap:22px}.kpi b{font-size:23px}
+    dl.spec{grid-template-columns:1fr;gap:2px 0}
+    dl.spec dt{margin-top:8px}
+    table{font-size:11.8px}
+  }
+
+pre.code{background:#17191E;color:#D8DBE2;border-radius:12px;padding:16px 18px;overflow-x:auto;
+    font-family:var(--mono);font-size:12.2px;line-height:1.68;margin:10px 0 14px;
+    border:1px solid #23262D;white-space:pre;tab-size:2}
+  pre.code .c{color:#7E8798}
+  pre.code .k{color:#FF9E7A}
+  pre.code .s{color:#9FD08A}
+  pre.code .t{color:#7FB6F0}
+  pre.tree{background:#17191E;color:#C6CBD4;border-radius:12px;padding:16px 18px;overflow-x:auto;
+    font-family:var(--mono);font-size:12.2px;line-height:1.72;margin:10px 0 14px;
+    border:1px solid #23262D;white-space:pre}
+  pre.tree .d{color:#7E8798}
+  pre.tree .hi{color:#FF9E7A}
+  .archbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;overflow-x:auto}
+  .archbox svg{display:block;width:100%;height:auto;min-width:620px}
+  @media(max-width:1080px){
+    main{padding:0 20px 80px}
+    .hero{margin:0 -20px 32px;padding:40px 24px 30px;border-radius:0 0 20px 20px}
+    h1{font-size:26px}.kpis{gap:22px}.kpi b{font-size:22px}
+    table{font-size:11.8px}
+    pre.code,pre.tree{font-size:11.2px}
+  }
+
+  /* 合并稿新增 */
+  .toc-group{font-size:9.8px;letter-spacing:.14em;color:var(--ink3);
+    margin:18px 0 6px;padding-left:8px;font-family:var(--mono)}
+  .toc-group:first-of-type{margin-top:6px}
+  .part{background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:26px 30px 24px;margin:8px 0 36px;position:relative;overflow:hidden}
+  .part::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+  .part-kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
+    color:var(--accent)}
+  .part-title{font-size:26px;line-height:1.3;margin:9px 0 10px;font-weight:750;letter-spacing:-.01em}
+  .part-lead{color:var(--ink2);font-size:14px;margin:0;max-width:840px}
+  .doc-foot{border-top:1px solid var(--line);margin-top:20px;padding:22px 0 0;
+    font-size:11.5px;color:var(--ink3);line-height:1.8}
+  .doc-foot b{color:var(--ink2);font-weight:600}
+
+  .rv{opacity:1 !important;transform:none !important}
+  .rv.in{animation:riseIn .45s cubic-bezier(.22,.61,.36,1) both}
+  @keyframes riseIn{from{transform:translateY(9px)}to{transform:none}}
+
+  /* 架构图所需的语义变量（原架构文件缺失，导致 SVG 黑块） */
+  :root{
+    --foreground:var(--ink); --muted-foreground:var(--ink3); --border:var(--line);
+    --font-sans:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    --node-bg:#EAF1FE; --node-border:#CFE0FB; --node-text:#14428F; --node-text-sub:#3B6FB8;
+  }
+  .c-blue{--node-bg:#EAF1FE;--node-border:#CFE0FB;--node-text:#14428F;--node-text-sub:#3B6FB8}
+  .c-teal{--node-bg:#E6F6F2;--node-border:#BFE6DF;--node-text:#0F5F55;--node-text-sub:#2C7F74}
+  .c-coral{--node-bg:#FDEDE7;--node-border:#F6D3C6;--node-text:#8A3A22;--node-text-sub:#A85B42}
+  .c-purple{--node-bg:#F0EDFB;--node-border:#DAD2F2;--node-text:#3F2E7A;--node-text-sub:#5F4C9C}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="toc">
+  <div class="toc-brand">L1 <span>Desk</span></div>
+  <div class="toc-sub">Product + Architecture</div>
+  <div class="toc-group">Part I · 产品方案 v0.5</div>
+  <a href="#p0" class="on"><i>00</i>本版改动</a>
+  <a href="#p1"><i>01</i>左 Ctrl 的代价</a>
+  <a href="#p2"><i>02</i>五重防误触</a>
+  <a href="#p3"><i>03</i>模块清单调整</a>
+  <a href="#p4"><i>04</i>复制 memreduct 的账</a>
+  <a href="#p5"><i>05</i>架构优化</a>
+  <a href="#p6"><i>06</i>首次运行与安装</a>
+  <a href="#p7"><i>07</i>内存待定项记录</a>
+  <a href="#p8"><i>08</i>路线（更新）</a>
+  <a href="#p9"><i>09</i>待确认</a>
+  <div class="toc-group">Part II · 架构设计 v0.1</div>
+  <a href="#a0"><i>01</i>进程模型</a>
+  <a href="#a1"><i>02</i>解决方案结构</a>
+  <a href="#a2"><i>03</i>核心接口</a>
+  <a href="#a3"><i>04</i>IPC 协议</a>
+  <a href="#a4"><i>05</i>三条主链路</a>
+  <a href="#a5"><i>06</i>配置与存储</a>
+  <a href="#a6"><i>07</i>线程与钩子</a>
+  <a href="#a7"><i>08</i>权限模型</a>
+  <a href="#a8"><i>09</i>构建与打包</a>
+  <a href="#a9"><i>10</i>阶段0 任务</a>
+  <div class="toc-foot">Win10 19045 / i5-7500 / 16GB<br>C# .NET 9 · WPF · WebView2</div>
+</nav>
+
+<main>
+
+<div class="hero">
+  <div class="tagline"><span class="dot"></span>合并稿 · 2026-12-02 定稿</div>
+  <h1>L1 Desk<br>产品方案 <em>×</em> 架构设计</h1>
+  <p class="lead">
+    一个常驻桌面的效率工具：左 Ctrl 长按唤起语音输入，配上内存小工具、解压缩、壁纸、截图录屏和桌宠外壳；
+    翻译留接口但不进主线。这份文件把定稿的产品方案 v0.5 与配套架构设计 v0.1 合成一册——前半本讲做什么、为什么，
+    后半本讲怎么搭、先干哪几步。
+  </p>
+  <div class="kpis">
+    <div class="kpi"><b data-n="2">2</b><span>份文档合并</span></div>
+    <div class="kpi"><b data-n="20">20</b><span>个章节</span></div>
+    <div class="kpi hot"><b data-n="6">6</b><span>个必做模块</span></div>
+    <div class="kpi hot"><b data-n="18.5">18.5</b><span>主线周数</span></div>
+  </div>
+</div>
+
+<div class="part">
+  <div class="part-kicker">Part I · 产品方案 v0.5</div>
+  <div class="part-title">默认左 Ctrl，那就得把误触当主要敌人</div>
+  <p class="part-lead">F9 在笔记本上常被 Fn 锁住、鼠标侧键不是人人有——这两个排除得对。但左 Ctrl 是 Windows 上最忙的修饰键，选它就要用五道闸门把误触压下去。</p>
+</div>
+
+<section id="p0">
+  <div class="sec-head"><div class="sec-no">00</div><h2>本版改动</h2></div>
+  <p class="sec-desc">你的五条意见全部落地。其中「复制 memreduct」这条，我需要把账算给你看，再决定要不要这么干。</p>
+
+  <div class="card rv">
+    <div class="diff"><div class="mk">01</div><div><b>去掉 F9</b>——笔记本的 F9 经常是 <code>Fn+F9</code> 组合，软件层根本收不到那个按键，设了也白设。这个判断是对的。</div></div>
+    <div class="diff"><div class="mk">02</div><div><b>去掉鼠标侧键</b>——不是每只鼠标都有侧键，作为默认值不成立。</div></div>
+    <div class="diff"><div class="mk">03</div><div><b>默认改为左 Ctrl 长按</b>，另加完全自定义的按键拾取器。兜底只剩三档：左 Ctrl / 右 Ctrl / 自定义。</div></div>
+    <div class="diff"><div class="mk">04</div><div><b>翻译降级为可选模块</b>——不在主线，不占工期，代码里预留接口。</div></div>
+    <div class="diff"><div class="mk">05</div><div><b>内存两个高风险项先记录不决策</b>——写进方案第 07 节，等骨架跑起来再用真机试。</div></div>
+    <div class="diff"><div class="mk">06</div><div><b>补了四条架构优化</b>——模块进程隔离、统一结果面板、热键统一注册器、配置用可读文件。这四条能省掉后期大量返工。</div></div>
+  </div>
+</section>
+
+<section id="p1">
+  <div class="sec-head"><div class="sec-no">01</div><h2>选左 Ctrl，代价是什么</h2></div>
+  <p class="sec-desc">先说清楚风险，再说怎么解决。左 Ctrl 在 Windows 上承担了至少 20 个组合键，还有几个非组合的用法：</p>
+
+  <table class="rv">
+    <thead><tr><th style="width:190px">场景</th><th style="width:150px">用户动作</th><th>如果不处理会怎样</th></tr></thead>
+    <tbody>
+      <tr><td>复制粘贴</td><td>按住 Ctrl → 按 C</td><td>手慢一点（超 600ms 才按 C）就开始录音，还会响提示音</td></tr>
+      <tr><td>Excel 多选单元格</td><td><b>按住 Ctrl → 点鼠标</b></td><td>只监听键盘的话，这里必炸。鼠标也得参与判定</td></tr>
+      <tr><td>Word 里 Ctrl+拖拽复制</td><td>按住 Ctrl → 拖鼠标</td><td>同上，而且拖拽会持续好几秒</td></tr>
+      <tr><td>浏览器 Ctrl+点链接</td><td>按住 Ctrl → 单击</td><td>新标签页没打开，先弹出一个录音条</td></tr>
+      <tr><td>游戏蹲下 / 加速</td><td><b>长时间按住 Ctrl</b></td><td>最严重：一路蹲着走一路录音</td></tr>
+      <tr><td>Ctrl+滚轮缩放</td><td>按住 Ctrl → 滚轮</td><td>缩放没生效，录音条先出来了</td></tr>
+    </tbody>
+  </table>
+
+  <div class="alert a-bad rv">
+    <b>结论：只监听键盘是不够的</b>
+    上面前三个场景里，用户按住 Ctrl 之后动手的是<b>鼠标</b>。如果判定逻辑只看键盘，这三类误触一个都挡不住。
+    <b>鼠标按键和滚轮必须一起纳入判定。</b>这是选左 Ctrl 之后必须补的一课，也是最容易漏的一课。
+  </div>
+</section>
+
+<section id="p2">
+  <div class="sec-head"><div class="sec-no">02</div><h2>五重防误触</h2></div>
+  <p class="sec-desc">五道闸门串起来，目标是把误触压到「一小时不到一次」，同时保持「按住就说」的手感。</p>
+
+  <div class="rv">
+    <div class="guard">
+      <div class="gn">01</div>
+      <div class="gb"><b>时长阈值 600ms（可调 300–1000）</b>
+      <span>比原来的 400ms 更保守。手速快的人按 Ctrl+C 通常 200ms 内就完成了，600ms 能挡掉绝大多数。设置里给「灵敏度」滑块，手慢的人可以调到 900ms。</span></div>
+    </div>
+    <div class="guard">
+      <div class="gn">02</div>
+      <div class="gb"><b>判定窗口内，键盘 + 鼠标 + 滚轮任何动作都取消</b>
+      <span>这是最关键的一道。监听 <code>WH_KEYBOARD_LL</code> 和 <code>WH_MOUSE_LL</code> 两个钩子，只要在 600ms 内出现任何其它按键、鼠标点击、滚轮滚动，立刻判定为组合键，静默取消，不响提示音。</span></div>
+    </div>
+    <div class="guard">
+      <div class="gn">03</div>
+      <div class="gb"><b>进入录音后 400ms 内出现组合键，撤销并丢弃</b>
+      <span>补救「慢按」：用户按住 Ctrl 700ms 才想起要按 C，此时已经进入录音。这一道让录音在检测到后续按键时直接作废，用户体验是「什么都没发生」，而不是「弹出来又消失」。</span></div>
+    </div>
+    <div class="guard">
+      <div class="gn">04</div>
+      <div class="gb"><b>全屏应用 / 游戏 / 远程桌面时整体禁用</b>
+      <span>这三类场景 Ctrl 的使用方式和桌面完全不同，而且用户不希望有浮条遮挡。检测到全屏独占或远程桌面会话，停用语音键（桌宠也一起收起）。设置里可以关掉这条。</span></div>
+    </div>
+    <div class="guard">
+      <div class="gn">05</div>
+      <div class="gb"><b>每分钟最多触发 6 次</b>
+      <span>防止连点或用宏导致的雪崩。超过上限时静默丢弃，并在设置页的「诊断」里记录次数，方便排查。</span></div>
+    </div>
+  </div>
+
+  <div class="alert a-good rv">
+    <b>补充一个「后悔药」设计</b>
+    浮条出现后，按 <code>Esc</code> 取消。更重要的是：<b>识别完成后不立即注入，先给 300ms 的窗口</b>——
+    浮条上显示识别结果，这 300ms 内按 <code>Esc</code> 可以撤回。<br>
+    左 Ctrl 的误触概率比右 Ctrl 高，所以「能撤回」比「不误触」更实际。
+  </div>
+
+  <div class="mod rv">
+    <div class="mod-head"><span class="mod-no">M2a</span><h3>完整按键方案</h3><span class="pill w">P1</span><span class="pill">3 周</span></div>
+    <div class="mod-body">
+      <dl class="spec">
+        <dt>默认</dt><dd><b>长按左 Ctrl，600ms</b>触发。录音从按下瞬间就开始写入环形缓冲，判定通过后回补，用户感觉是「一按就说」。</dd>
+        <dt>备选</dt><dd>右 Ctrl（如果检测到存在）、完全自定义（按住任意键 2 秒拾取）。<b>不再提供 F9 和鼠标侧键</b>。</dd>
+        <dt>拾取器</dt><dd>拦住按键事件、显示键名、按 2 秒确认。要能识别左右 Ctrl（<code>VK_LCONTROL 0xA2</code> / <code>VK_RCONTROL 0xA3</code>），少数键盘不发扩展位时用扫描码 + <code>LLKHF_EXTENDED</code> 兜底。</dd>
+        <dt>禁用键</dt><dd>拾取器要拒绝几个不能用的键：<code>Win</code>（会开开始菜单）、<code>Alt</code>（会激活菜单栏）、<code>Esc</code>、<code>Tab</code>。选到这些时给出说明。</dd>
+        <dt>测试区</dt><dd>设置页放一个「按住试试」的区域，实时显示波形和判定状态（等待中/已触发/已取消）。用户不用真的去用一遍才知道设没设对。</dd>
+        <dt>诊断</dt><dd>记录最近 20 次触发与取消的原因（超时未按、检测到 C 键、全屏禁用等）。误触了能查，而不是只能忍着。</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section id="p3">
+  <div class="sec-head"><div class="sec-no">03</div><h2>模块清单：翻译移出主线</h2></div>
+  <p class="sec-desc">你说翻译不一定会加，那就别让它占主线工期。代码里留接口，想加的时候随时能接上。</p>
+
+  <table class="rv">
+    <thead><tr>
+      <th style="width:34px">#</th><th style="width:118px">模块</th><th>范围</th>
+      <th style="width:78px">工期</th><th style="width:78px">状态</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="star">M1</td><td><strong>内存小工具</strong></td><td>8 区域（默认 6）+ 85%/30s + 30min 兜底 + 进程排行</td><td class="star">1.5 周</td><td><span class="pill g">主线</span></td></tr>
+      <tr><td class="star">M2a</td><td><strong>语音输入</strong></td><td>左 Ctrl 长按 + 五重防误触 + 三级注入 + 替换词典</td><td class="star">3 周</td><td><span class="pill w">主线</span></td></tr>
+      <tr><td class="star">M2b</td><td><strong>拼音输入法</strong></td><td>librime + 自写 TSF 壳</td><td class="star">8 周</td><td><span class="pill b">分支</span></td></tr>
+      <tr><td class="star">M3</td><td><strong>桌宠外壳</strong></td><td>透明窗 + 6 状态 + 双击开面板 + 全屏隐藏</td><td class="star">1.5 周</td><td><span class="pill g">主线</span></td></tr>
+      <tr><td class="star">M4</td><td><strong>解压缩</strong></td><td>右键 + 拖拽 + 8 种格式 + 分卷</td><td class="star">2 周</td><td><span class="pill g">主线</span></td></tr>
+      <tr><td class="star">M5</td><td><strong>壁纸</strong></td><td>静态 + 裁剪（多屏）+ 动态</td><td class="star">1 / 2 周</td><td><span class="pill g">主线</span></td></tr>
+      <tr><td class="star">M6</td><td><strong>截图录屏</strong></td><td>四模式 + 六标注 + 钉图 + OCR 取字 + 基础录屏</td><td class="star">6 周</td><td><span class="pill g">主线</span></td></tr>
+      <tr style="background:#F7F7F2"><td class="star">M7</td><td><strong>翻译</strong></td><td>截图翻译 + 全屏翻译</td><td class="star">3 周</td><td><span class="pill">可选</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="alert a-info rv">
+    <b>怎么「留接口」才算留了</b>
+    M7 不做，但三件事现在就要定好：① 结果面板（ResultPanel）的调用签名要支持「文本 → 文本」的插件式处理；
+    ② 设置页的「AI/翻译服务」分类先占位，存一个空的 API Key 字段；
+    ③ OCR 输出的数据结构要带每段的坐标（<code>BoundingRect</code>），这样以后要做全屏覆盖才不用改底层。<br>
+    这三件事加起来不到两天，但省掉未来两周的重构。
+  </div>
+</section>
+
+<section id="p4">
+  <div class="sec-head"><div class="sec-no">04</div><h2>「复制整个思路」可以，代码不行</h2></div>
+  <p class="sec-desc">
+    你问的这条，答案是<b>可以，而且我建议就这么干</b>。
+    思路、功能结构、默认值、交互流程——这些不受 GPL 约束，随便学、随便照做。
+    GPL 管的是<b>代码文本</b>，不是<b>设计思想</b>。这条线画清楚之后，两边都不耽误。
+  </p>
+
+  <div class="grid2 rv">
+    <div class="card" style="border-color:#F2CFCB;background:#FEFAF9">
+      <div style="font-family:var(--mono);font-size:10.5px;color:var(--bad);letter-spacing:.1em;margin-bottom:7px">如果复制</div>
+      <b style="font-size:14.5px">你的整个项目必须 GPL 开源</b>
+      <p style="font-size:12.8px;color:var(--ink2);margin:8px 0 0">
+        GPL-3.0 的规则很明确：只要你的程序包含了 GPL 代码，整个程序就必须以 GPL 发布，并且提供源代码。
+        不是「内存模块开源就行」，是<b>包含它的那个程序整体</b>。你的桌宠、截图、壁纸、输入法全部跟着开源。<br><br>
+        而且这个决定<b>不可逆</b>——一旦发布过 GPL 版本，之后想闭源就得把那段代码全部重写。
+      </p>
+    </div>
+    <div class="card" style="border-color:#CBE7D2;background:#FBFEFC">
+      <div style="font-family:var(--mono);font-size:10.5px;color:var(--good);letter-spacing:.1em;margin-bottom:7px">如果自己写</div>
+      <b style="font-size:14.5px">2–3 天，几百行，许可证干净</b>
+      <p style="font-size:12.8px;color:var(--ink2);margin:8px 0 0">
+        它整个内存清理的核心就是第 02 节那 8 个 API 调用，加上一个环形缓冲的判定逻辑。
+        这些都是 Windows 的公开接口，不存在「只有它能做到」的东西。<br><br>
+        <b>我已经把 8 个调用逐个核实过了</b>，等于设计文档已经拿到手，照着写比读它的代码再改还快。
+      </p>
+    </div>
+  </div>
+
+  <h3>能复制什么、不能复制什么</h3>
+  <table class="rv">
+    <thead><tr><th style="width:112px">类别</th><th style="width:330px">具体内容</th><th>判定</th></tr></thead>
+    <tbody>
+      <tr><td><strong>功能结构</strong></td><td>8 个清理区域的划分、哪 6 个默认开、哪 2 个藏起来</td><td><span class="pill g">可以复制</span> 功能性事实</td></tr>
+      <tr><td><strong>默认参数</strong></td><td>90% 阈值、30 分钟间隔、30 秒冷却、70%/90% 颜色分级</td><td><span class="pill g">可以复制</span> 数值不受保护</td></tr>
+      <tr><td><strong>交互流程</strong></td><td>清理前弹确认框列出将清理的区域、托盘常显百分比、右键三项</td><td><span class="pill g">可以复制</span> 交互设计</td></tr>
+      <tr><td><strong>触发逻辑</strong></td><td>阈值触发 + 定时触发 + 冷却防抖，三者怎么组合</td><td><span class="pill g">可以复制</span> 算法思路</td></tr>
+      <tr><td><strong>技术路线</strong></td><td>用 <code>NtSetSystemInformation</code> 系统级清理，而不是逐个进程</td><td><span class="pill g">可以复制</span> 公开接口</td></tr>
+      <tr style="background:#FEFAF9"><td><strong>C 源码</strong></td><td><code>src/main.c</code> 里那段清理函数的代码本体</td><td><span class="pill b">不能复制</span> GPL 传染</td></tr>
+      <tr style="background:#FEFAF9"><td><strong>资源文件</strong></td><td>图标、字符串表、<code>i18n/*.ini</code> 翻译文本</td><td><span class="pill b">不能复制</span> 受版权保护</td></tr>
+      <tr style="background:#FEFAF9"><td><strong>文档措辞</strong></td><td>README、帮助文本的整段文字</td><td><span class="pill b">不要照搬</span> 自己写</td></tr>
+    </tbody>
+  </table>
+
+  <div class="alert a-good rv">
+    <b>换句话说：设计文档已经拿到手了</b>
+    我已经把 8 个 API、默认值、触发逻辑全部核实并写进第 02 节（v0.4）和这份文档。
+    照这份「规格说明」自己写实现，比读它的 C 代码再改还快——因为不用先读懂它那套宏和结构体。
+  </div>
+
+  <div class="alert a-warn rv">
+    <b>为什么代码这半边还是别碰</b>
+    省下 <b>2–3 天</b>，换掉<b>整个项目的许可证自由度</b>，而且不可逆——发布过 GPL 版本之后，想闭源就得重写那段。<br>
+    尤其你说过「不一定开源」，那更不能现在就把路堵死。
+  </div>
+
+  <div class="card rv" style="margin-top:14px">
+    <h3 style="margin-top:0">如果你确实想省这几天，有一个合法折中</h3>
+    <p style="font-size:13px;color:var(--ink2)">
+      把内存清理做成<b>完全独立的可执行程序</b>（独立进程、独立安装包、通过命令行参数或命名管道通信），
+      那个小程序单独以 GPL 发布，主程序保持闭源。这是业内常见的「伴随工具」模式，法律上叫聚合（aggregate）而非衍生作品。<br><br>
+      但有两个前提：<b>① 两者不能静态链接或共享内存结构；② 主程序不能依赖它才能运行</b>（没有它主程序功能完整，只是少了内存模块）。
+      做不到这两点，就不成立。<br><br>
+      <b>我的建议还是自己写。</b>2-3 天的事，不值得引入一个法律边界模糊的设计。
+    </p>
+  </div>
+</section>
+
+<section id="p5">
+  <div class="sec-head"><div class="sec-no">05</div><h2>四条架构优化</h2></div>
+  <p class="sec-desc">这些不是新功能，是让后期少返工的结构决定。现在花两天，后面省两周。</p>
+
+  <div class="mod rv">
+    <div class="mod-head"><span class="mod-no">A</span><h3>重模块进程隔离</h3><span class="pill g">必做</span><span class="pill">2 天</span></div>
+    <div class="mod-body">
+      <dl class="spec">
+        <dt>问题</dt><dd>截图、录屏、OCR、语音识别都要加载大块原生库（DXGI、ffmpeg、onnxruntime）。任何一个崩了，整个程序跟着挂——用户会认为「这软件不稳定」，而不是「某个功能有问题」。</dd>
+        <dt>做法</dt><dd>主进程只管 UI 和调度；<b>录屏、语音识别、压缩解压各起一个子进程</b>，用命名管道传指令和结果。子进程崩了主进程只显示「录屏组件异常，已重启」，桌宠和截图照用。</dd>
+        <dt>收益</dt><dd>崩溃隔离、内存可回收（子进程空闲 5 分钟直接退出）、权限可分离（只有需要管理员的模块才提权，别让整个程序都跑在管理员下）。</dd>
+        <dt>代价</dt><dd>多一层 IPC，调试稍麻烦。但只有三个模块需要，值得。</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="mod rv">
+    <div class="mod-head"><span class="mod-no">B</span><h3>统一结果面板</h3><span class="pill g">必做</span><span class="pill">1 天</span></div>
+    <div class="mod-body">
+      <dl class="spec">
+        <dt>问题</dt><dd>截图后要显示 OCR 结果、语音后要显示识别文本、解压后要显示文件列表、翻译后要显示对照——如果各写一套浮层，就是四套 UI 代码、四种交互、四个 bug 来源。</dd>
+        <dt>做法</dt><dd>做一个通用的 <code>ResultPanel</code>：标题 + 主内容（文本/列表/图片）+ 底部动作按钮（复制/保存/重试/关闭）。各模块只管往里塞内容。</dd>
+        <dt>收益</dt><dd>UI 代码少一半，交互天然一致，用户学一次就会用所有功能。这也是以后加翻译模块的接口。</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="mod rv">
+    <div class="mod-head"><span class="mod-no">C</span><h3>热键统一注册器</h3><span class="pill g">必做</span><span class="pill">0.5 天</span></div>
+    <div class="mod-body">
+      <dl class="spec">
+        <dt>问题</dt><dd>截图要 <code>Ctrl+Alt+A</code>、内存要 <code>Ctrl+F1</code>、录屏要一个、语音是长按钩子——四套注册逻辑各写一遍，冲突处理也各写一遍，必然出现「有的键失败有提示，有的静默失败」。</dd>
+        <dt>做法</dt><dd>一个 <code>HotkeyManager</code> 统一收口：注册前查占用、失败时统一弹「被 X 占用」、支持运行时改键、支持导入导出配置。</dd>
+        <dt>收益</dt><dd>冲突提示只写一次；用户改键只在一个地方改；以后加功能不用重复造。</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="mod rv">
+    <div class="mod-head"><span class="mod-no">D</span><h3>配置用可读文件，别只存数据库</h3><span class="pill g">必做</span><span class="pill">0.5 天</span></div>
+    <div class="mod-body">
+      <dl class="spec">
+        <dt>问题</dt><dd>小白出问题时说不清楚，你远程也没法看。如果配置只存 SQLite 或注册表，排查全靠猜。</dd>
+        <dt>做法</dt><dd>设置存 <code>%AppData%\L1Desk\config.json</code>（明文、带版本号、带注释字段）。历史数据（剪贴板、日志）可以放 SQLite，但<b>设置必须是纯文本</b>。</dd>
+        <dt>收益</dt><dd>用户发你一个文件就能定位问题；支持「导出配置/导入配置」；升级不丢设置；用户也能手工改。</dd>
+        <dt>注意</dt><dd>API Key 之类敏感字段要单独加密存，不能明文躺在 json 里。</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section id="p6">
+  <div class="sec-head"><div class="sec-no">06</div><h2>首次运行与安装包</h2></div>
+  <p class="sec-desc">小白产品的成败有一半在「第一次打开的三分钟」。这里做减法。</p>
+
+  <div class="grid2 rv">
+    <div class="card">
+      <h3 style="margin-top:0">首次运行只问一件事</h3>
+      <ul class="plain">
+        <li>「按住你想用来说话的键 2 秒」——拾取器，30 秒完成</li>
+        <li>其余全部用默认值，不弹第二个页面</li>
+        <li>右下角一个气泡：「Ctrl+Alt+A 截图 · 长按 Ctrl 说话」，5 秒后自动消失</li>
+        <li>不做功能引导、不做欢迎页、不要求登录、不要求填邮箱</li>
+      </ul>
+      <p style="font-size:12.5px;color:var(--ink3);margin:0">需要引导的地方放在托盘右键菜单第一项，用户想找的时候能找到。</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">安装包用「组件勾选」代替「一个大包」</h3>
+      <ul class="plain">
+        <li><b>核心组件</b>（必装，约 90MB）：主程序 + 运行时 + 7z</li>
+        <li><b>录屏组件</b>（默认勾，约 80MB）：ffmpeg</li>
+        <li><b>动态壁纸</b>（默认勾，约 30MB）：libmpv</li>
+        <li><b>语音模型</b>（默认勾，250MB，可取消）</li>
+        <li><b>右键菜单</b>（默认勾，可取消）</li>
+      </ul>
+      <p style="font-size:12.5px;color:var(--ink3);margin:0">用户嫌大可以只装核心，功能少一点但能跑。这比强行塞 460MB 友好。</p>
+    </div>
+  </div>
+
+  <div class="alert a-warn rv">
+    <b>安装阶段三个必做</b>
+    ① 检测是否有<b>管理员权限</b>（内存清理需要），没有就在安装时申请，别等到用户点「清理」才弹 UAC；<br>
+    ② 检测 <b>360/火绒</b> 是否在运行，提示「如被拦截请添加信任」，并给出具体路径；<br>
+    ③ 检测 <b>Windows OCR 语言包</b>，只有中文时提示去装英文包（这是本机实测发现的问题）。
+  </div>
+</section>
+
+<section id="p7">
+  <div class="sec-head"><div class="sec-no">07</div><h2>内存：两个高风险项，先记录不决策</h2></div>
+  <p class="sec-desc">你说先不管，那就记录在案。等骨架跑起来、能真机试了再定。</p>
+
+  <table class="rv">
+    <thead><tr><th style="width:150px">项</th><th style="width:110px">默认状态</th><th>记录内容</th><th style="width:130px">待定问题</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>备用列表</strong><br><span class="muted" style="font-size:11px">MemoryPurgeStandbyList</span></td>
+        <td><span class="pill b">不勾</span></td>
+        <td>清全部备用页，包括系统预读缓存。memreduct 把它标为 FREEZES，默认关闭。清完短时间内开程序会明显变慢，「内存数字」好看但体验变差。</td>
+        <td>是否给用户一个「我要更多可用内存」的显式开关</td>
+      </tr>
+      <tr>
+        <td><strong>已修改页面列表</strong><br><span class="muted" style="font-size:11px">MemoryFlushModifiedList</span></td>
+        <td><span class="pill b">不勾</span></td>
+        <td>强制所有脏页写盘。memreduct 官方警告「可能导致电脑无响应数分钟」。机械硬盘上尤其明显。</td>
+        <td>要不要做，或者只在 SSD 上开放</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="alert a-info rv">
+    <b>为什么现在不决策是对的</b>
+    这两项的效果高度依赖硬件（SSD vs HDD）、内存大小、当前负载。在你这台 16GB + 未知硬盘的机器上试一次，
+    比在纸上推演十次都准。<b>等 M1 做完第一版，我们直接用真机跑对比：勾和不勾，分别测「清完后打开微信要几秒」。</b>
+  </div>
+</section>
+
+<section id="p8">
+  <div class="sec-head"><div class="sec-no">08</div><h2>路线（更新）</h2></div>
+  <p class="sec-desc">翻译移出主线，总工期从 20.5 周降到 18.5 周。</p>
+
+  <div class="tl rv">
+    <div class="tl-item now">
+      <div class="tl-h"><b>阶段 0 · 骨架</b><span class="wk">2 周</span><span class="pill bl">含四条架构优化</span></div>
+      <div class="tl-body">托盘 + 桌宠窗 + 主面板 + 按键拾取器 + 热键注册器 + 配置（json）+ 结果面板 + 子进程框架 + 安装包。
+        比原计划多 0.5 周，因为把隔离和统一组件提前做了。
+        <div class="out">验收：装 → 自启 → 拾取器识别左右 Ctrl → 卸载无残留</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-h"><b>阶段 1 · 内存 + 解压 + 静态壁纸</b><span class="wk">4 周</span><span class="pill bl">先让软件有用</span></div>
+      <div class="tl-body">M1（8 区域 + 85%/30s + 进程排行）、M4 解压、M5 静态壁纸与裁剪。
+        <div class="out">验收：8 个清理项都有可见效果；rar 中文名不乱码</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-h"><b>阶段 2 · 截图链</b><span class="wk">3 周</span><span class="pill bl">核心卖点</span></div>
+      <div class="tl-body">DXGI + 四模式（长截图除外）+ 六标注 + 钉图 + OCR + Ctrl+Alt+A 冲突回退。
+        <div class="out">验收：混合 DPI 不偏；热键到出选区 &lt; 150ms</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-h"><b>阶段 3 · 语音 + 录屏</b><span class="wk">5 周</span><span class="pill bl">差异化</span></div>
+      <div class="tl-body">M2a 左 Ctrl 长按 + 五重防误触 + 三级注入 + 替换词典；基础录屏（子进程）。
+        <div class="out">验收：20 个软件注入 &gt; 95%；误触 &lt; 1 次/小时</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-h"><b>阶段 4 · 动态壁纸</b><span class="wk">2 周</span><span class="pill bl">清单收尾</span></div>
+      <div class="tl-body">M5 动态壁纸（libmpv + WorkerW + 省电策略）。
+        <div class="out">验收：Explorer 重启自恢复；全屏自动暂停</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-h"><b>阶段 5 · 长截图</b><span class="wk">3 周</span><span class="pill">最难单点</span></div>
+      <div class="tl-body">滚轮抓帧 + 重叠拼接。失败率最高，放最后。
+        <div class="out">验收：网页连续滚动 10 屏无明显接缝</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-h"><b>可选 · 翻译</b><span class="wk">3 周</span><span class="pill">按需</span></div>
+      <div class="tl-body">接口和数据结构已经预留，想做时直接接上。
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-h"><b>分支 · 输入法 C → A</b><span class="wk">3 + 8 周</span><span class="pill b">独立</span></div>
+      <div class="tl-body">C 在阶段 3 之后启动，A 等 C 验证完再立项。
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="p9">
+  <div class="sec-head"><div class="sec-no">09</div><h2>路线已定，可以开工</h2></div>
+  <p class="sec-desc">所有需求都对齐了，没有悬而未决的选择。下面是已经锁定的决定，和阶段 0 会交付的东西。</p>
+
+  <div class="card rv">
+    <h3 style="margin-top:0">已经定下来的（不再回头讨论）</h3>
+    <ul class="plain">
+      <li>定位：一个安装包替掉六次下载，不比功能多，只比省事</li>
+      <li>技术栈：C# .NET 9 + WPF + WebView2，不用 Electron</li>
+      <li>语音键：长按左 Ctrl 600ms 触发，五重防误触，可自定义</li>
+      <li>截图键：<code>Ctrl+Alt+A</code>，被 QQ 占用时自动回退并提示</li>
+      <li>内存：85% 持续 30 秒 + 30 分钟兜底，默认清 6 个区域</li>
+      <li>输入法：先 C（语音伴侣）后 A（librime + 自写 TSF 壳）</li>
+      <li>翻译：可选模块，接口与数据结构预留，不进主线</li>
+      <li>memreduct：复制整套思路与默认值，实现自己写</li>
+    </ul>
+  </div>
+
+  <div class="card rv" style="margin-top:12px">
+    <h3 style="margin-top:0">阶段 0 交付清单（2 周）</h3>
+    <ul class="plain">
+      <li>托盘图标 + 右键菜单（含所有功能入口）</li>
+      <li>桌宠透明窗（先用静态图占位，验证透明与置顶）</li>
+      <li>主面板六宫格（各模块先放占位页）</li>
+      <li>按键拾取器（识别左右 Ctrl，拒绝 Win/Alt/Esc/Tab）</li>
+      <li>热键注册器（统一冲突检测、统一提示、支持导入导出）</li>
+      <li>配置读写（<code>config.json</code> + 版本号 + 敏感字段加密）</li>
+      <li>通用结果面板 <code>ResultPanel</code>（文本/列表/图片三种内容）</li>
+      <li>子进程框架（命名管道 + 崩溃自动重启 + 空闲退出）</li>
+      <li>安装包（Inno Setup，组件可勾选，检测管理员与安全软件）</li>
+      <li>崩溃日志与诊断页</li>
+    </ul>
+  </div>
+
+  <div class="alert a-good rv">
+    <b>为什么阶段 0 要做这么多「看不见」的东西</b>
+    这十项里没有一个是用户能感知的功能，但它们决定了后面五个模块好不好加。
+    尤其「热键注册器」和「子进程框架」——如果第一版不做，等做到第五个模块再重构，代价是两周以上。
+  </div>
+
+  <div class="alert a-info rv">
+    <b>下一步</b>
+    你说「开始」，我就按这十项拆成可执行任务，先出可安装的空壳。
+    空壳能跑之后，第一件事不是加功能，而是<b>用真机验证三件事</b>：
+    长按左 Ctrl 误触率到底多少、<code>Ctrl+Alt+A</code> 在你这台装了 QQ 的机器上会不会被占、
+    以及管理员权限下托盘和桌宠是否正常。<b>这三个数据会决定后面所有模块的设计。</b>
+  </div>
+</section>
+
+<div class="part" style="margin-top:56px">
+  <div class="part-kicker">Part II · 架构设计 v0.1</div>
+  <div class="part-title">一个主进程，和三个可以被杀掉的工人</div>
+  <p class="part-lead">整体架构的核心决定只有一个：把会崩、会吃内存、需要管理员权限的东西，全部赶出主进程。主进程只负责窗口、托盘、热键和调度——它必须永远活着。</p>
+</div>
+
+<section id="a0">
+  <div class="sec-head"><div class="sec-no">01</div><h2>进程与权限模型</h2></div>
+  <p class="sec-desc">
+    为什么不是「一个 exe 干所有事」：截图要 DXGI、录屏要 ffmpeg、语音要 onnxruntime、内存清理要管理员——
+    这四样里任何一样崩了或卡了，用户看到的是「整个软件死了」。分开之后，最坏情况只是「某个功能暂时不可用」。
+  </p>
+
+  <div class="archbox rv">
+    <svg viewBox="0 0 680 440" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="var(--font-sans)" role="img">
+      <title>L1 Desk 进程与权限模型</title>
+      <desc>主进程以普通权限运行负责界面与调度，三个子进程分别负责内存清理（需要管理员）、媒体录制、语音识别，通过命名管道通信。</desc>
+      <defs>
+        <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <rect x="30" y="30" width="620" height="150" rx="14" fill="var(--card)" stroke="var(--border)" stroke-width="0.5"/>
+      <text x="48" y="54" font-size="11.5" font-weight="500" fill="var(--foreground)">L1Desk.App.exe　主进程　asInvoker（不提权）</text>
+      <text x="48" y="72" font-size="10.5" fill="var(--muted-foreground)">窗口 · 托盘 · 桌宠 · 全局热键 · 结果面板 · 模块调度 · 配置</text>
+
+      <g class="c-blue">
+        <rect x="48" y="88" width="112" height="34" rx="7" fill="var(--node-bg)" stroke="var(--node-border)" stroke-width="0.5"/>
+        <text x="104" y="105" font-size="11" fill="var(--node-text)" text-anchor="middle" dominant-baseline="central">Shell 窗口层</text>
+        <rect x="172" y="88" width="112" height="34" rx="7" fill="var(--node-bg)" stroke="var(--node-border)" stroke-width="0.5"/>
+        <text x="228" y="105" font-size="11" fill="var(--node-text)" text-anchor="middle" dominant-baseline="central">HotkeyManager</text>
+        <rect x="296" y="88" width="112" height="34" rx="7" fill="var(--node-bg)" stroke="var(--node-border)" stroke-width="0.5"/>
+        <text x="352" y="105" font-size="11" fill="var(--node-text)" text-anchor="middle" dominant-baseline="central">ResultPanel</text>
+        <rect x="420" y="88" width="112" height="34" rx="7" fill="var(--node-bg)" stroke="var(--node-border)" stroke-width="0.5"/>
+        <text x="476" y="105" font-size="11" fill="var(--node-text)" text-anchor="middle" dominant-baseline="central">ModuleHost</text>
+        <rect x="48" y="130" width="596" height="34" rx="7" fill="var(--node-bg)" stroke="var(--node-border)" stroke-width="0.5"/>
+        <text x="346" y="147" font-size="11" fill="var(--node-text)" text-anchor="middle" dominant-baseline="central">L1Desk.Core 服务层 · L1Desk.Interop 互操作层 · L1Desk.Contracts 契约</text>
+      </g>
+
+      <line x1="176" y1="180" x2="176" y2="216" stroke="var(--muted-foreground)" stroke-width="1" marker-end="url(#arrowhead)"/>
+      <line x1="346" y1="180" x2="346" y2="216" stroke="var(--muted-foreground)" stroke-width="1" marker-end="url(#arrowhead)"/>
+      <line x1="516" y1="180" x2="516" y2="216" stroke="var(--muted-foreground)" stroke-width="1" marker-end="url(#arrowhead)"/>
+      <text x="182" y="200" font-size="9.5" fill="var(--muted-foreground)">命名管道</text>
+      <text x="352" y="200" font-size="9.5" fill="var(--muted-foreground)">命名管道</text>
+      <text x="522" y="200" font-size="9.5" fill="var(--muted-foreground)">命名管道</text>
+
+      <g class="c-coral">
+        <rect x="96" y="220" width="160" height="76" rx="10" fill="var(--node-bg)" stroke="var(--node-border)" stroke-width="0.5"/>
+        <text x="176" y="240" font-size="11.5" fill="var(--node-text)" text-anchor="middle" dominant-baseline="central">MemWorker</text>
+        <text x="176" y="258" font-size="10" fill="var(--node-text-sub)" text-anchor="middle" dominant-baseline="central">管理员权限</text>
+        <text x="176" y="276" font-size="10" fill="var(--node-text-sub)" text-anchor="middle" dominant-baseline="central">计划任务启动，免每次 UAC</text>
+      </g>
+      <g class="c-teal">
+        <rect x="266" y="220" width="160" height="76" rx="10" fill="var(--node-bg)" stroke="var(--node-border)" stroke-width="0.5"/>
+        <text x="346" y="240" font-size="11.5" fill="var(--node-text)" text-anchor="middle" dominant-baseline="central">MediaWorker</text>
+        <text x="346" y="258" font-size="10" fill="var(--node-text-sub)" text-anchor="middle" dominant-baseline="central">ffmpeg 录屏 / 转码</text>
+        <text x="346" y="276" font-size="10" fill="var(--node-text-sub)" text-anchor="middle" dominant-baseline="central">空闲 5 分钟自动退出</text>
+      </g>
+      <g class="c-purple">
+        <rect x="436" y="220" width="160" height="76" rx="10" fill="var(--node-bg)" stroke="var(--node-border)" stroke-width="0.5"/>
+        <text x="516" y="240" font-size="11.5" fill="var(--node-text)" text-anchor="middle" dominant-baseline="central">AsrWorker</text>
+        <text x="516" y="258" font-size="10" fill="var(--node-text-sub)" text-anchor="middle" dominant-baseline="central">sherpa-onnx 识别</text>
+        <text x="516" y="276" font-size="10" fill="var(--node-text-sub)" text-anchor="middle" dominant-baseline="central">模型懒加载</text>
+      </g>
+
+      <rect x="30" y="320" width="620" height="96" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4 4"/>
+      <text x="48" y="343" font-size="11" font-weight="500" fill="var(--foreground)">进程内模块（不进 Worker 的理由）</text>
+      <text x="48" y="364" font-size="10.5" fill="var(--muted-foreground)">截图：DXGI 抓屏必须和窗口同一桌面会话，跨进程反而更慢</text>
+      <text x="48" y="382" font-size="10.5" fill="var(--muted-foreground)">解压：7z.dll 是纯 CPU 计算，放到流程里反而简单</text>
+      <text x="48" y="400" font-size="10.5" fill="var(--muted-foreground)">壁纸：WorkerW 注入依赖窗口句柄，必须同进程</text>
+    </svg>
+  </div>
+
+  <table class="rv" style="margin-top:14px">
+    <thead><tr><th style="width:150px">进程</th><th style="width:96px">权限</th><th>职责</th><th style="width:180px">崩了会怎样</th></tr></thead>
+    <tbody>
+      <tr><td><strong>L1Desk.App</strong></td><td><span class="pill g">普通用户</span></td><td>托盘、桌宠、主面板、全局热键、结果面板、调度、配置</td><td>程序退出（唯一不能崩的）</td></tr>
+      <tr><td><strong>MemWorker</strong></td><td><span class="pill w">管理员</span></td><td>8 个内存区域的清理、进程排行、采样</td><td>内存模块灰掉，其它照用</td></tr>
+      <tr><td><strong>MediaWorker</strong></td><td><span class="pill g">普通用户</span></td><td>录屏（ffmpeg 子进程）、转码、GIF</td><td>录屏中断并提示，其它照用</td></tr>
+      <tr><td><strong>AsrWorker</strong></td><td><span class="pill g">普通用户</span></td><td>语音识别（sherpa-onnx）</td><td>语音键提示「识别服务重启中」</td></tr>
+    </tbody>
+  </table>
+
+  <div class="alert a-info rv">
+    <b>为什么不把截图也做成 Worker</b>
+    截图需要 DXGI 的桌面复制接口，它绑定在<b>当前桌面会话</b>上。跨进程传屏幕位图要走共享内存，一次 4K 截图就是 33MB 的拷贝，
+    比直接在同进程抓还慢。这类「数据量大、又要贴着系统」的操作，留在主进程里更合理。
+  </div>
+</section>
+
+<section id="a1">
+  <div class="sec-head"><div class="sec-no">02</div><h2>解决方案结构</h2></div>
+  <p class="sec-desc">九个工程，按「依赖方向」组织：上层依赖下层，下层不知道上层的存在。Contracts 谁都能用，但谁都不实现业务。</p>
+
+<pre class="tree">L1Desk/
+├─ src/
+│  ├─ <span class="hi">L1Desk.App/</span>              <span class="d">← WPF 壳，唯一有 UI 的工程</span>
+│  │   ├─ App.xaml
+│  │   ├─ Shell/                <span class="d">启动、单实例、托盘、生命周期</span>
+│  │   ├─ Views/                <span class="d">PetWindow / MainPanel / Settings / ResultPanel</span>
+│  │   ├─ ViewModels/
+│  │   ├─ Themes/
+│  │   └─ Workers/              <span class="d">WorkerHost：拉起、守护、重启子进程</span>
+│  ├─ <span class="hi">L1Desk.Core/</span>             <span class="d">← 业务服务，无 UI 依赖，可单测</span>
+│  │   ├─ Modules/              <span class="d">MemoryModule / CaptureModule / ArchiveModule …</span>
+│  │   ├─ Hotkeys/              <span class="d">HotkeyManager、按键拾取、冲突检测</span>
+│  │   ├─ Capture/              <span class="d">DXGI 抓屏、标注、钉图</span>
+│  │   ├─ Memory/               <span class="d">采样、阈值判定、清理编排</span>
+│  │   ├─ Archive/              <span class="d">7z 封装、右键菜单注册</span>
+│  │   ├─ Wallpaper/            <span class="d">静态设置、裁剪、WorkerW</span>
+│  │   ├─ Speech/               <span class="d">录音、注入、替换词典</span>
+│  │   └─ Settings/             <span class="d">配置读写、迁移、加密字段</span>
+│  ├─ <span class="hi">L1Desk.Interop/</span>         <span class="d">← 所有 P/Invoke 集中在这，其它工程不许写 DllImport</span>
+│  │   ├─ User32.cs             <span class="d">钩子、窗口、热键、SendInput</span>
+│  │   ├─ Kernel32.cs
+│  │   ├─ NtDll.cs              <span class="d">NtSetSystemInformation 及结构体</span>
+│  │   ├─ Shcore.cs             <span class="d">DPI 感知</span>
+│  │   ├─ DwmApi.cs
+│  │   └─ Com/                  <span class="d">OCREngine、WASAPI、任务栏</span>
+│  ├─ <span class="hi">L1Desk.Contracts/</span>        <span class="d">← 主进程与 Worker 共享的 DTO 和协议常量</span>
+│  │   ├─ IpcEnvelope.cs
+│  │   ├─ Commands/
+│  │   └─ Events/
+│  ├─ <span class="hi">L1Desk.Workers.Mem/</span>
+│  ├─ <span class="hi">L1Desk.Workers.Media/</span>
+│  ├─ <span class="hi">L1Desk.Workers.Asr/</span>
+│  └─ <span class="hi">L1Desk.Tests/</span>
+├─ assets/
+│  ├─ pets/                     <span class="d">WebP 序列帧，按状态分目录</span>
+│  └─ icons/
+├─ installer/
+│  └─ L1Desk.iss                <span class="d">Inno Setup 脚本，组件可勾选</span>
+└─ build/
+   ├─ build.ps1
+   └─ sign.ps1</pre>
+
+  <div class="grid2 rv">
+    <div class="card">
+      <h3 style="margin-top:0">依赖方向（不许反向）</h3>
+      <p style="font-size:12.8px;color:var(--ink2);margin:0">
+        <code>App</code> → <code>Core</code> → <code>Interop</code><br>
+        <code>Workers.*</code> → <code>Contracts</code> + <code>Interop</code><br>
+        <code>Contracts</code> 不依赖任何业务工程<br><br>
+        <b>规矩：</b>Core 里出现 <code>using System.Windows</code> 就是违规——它必须能脱离 UI 单元测试。
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">为什么把 P/Invoke 单独拆一个工程</h3>
+      <p style="font-size:12.8px;color:var(--ink2);margin:0">
+        Win32 调用最容易出错的地方是结构体布局和字符串封送。全部集中在一个工程里，
+        出问题只查一处；换 .NET 版本、换平台、加 AOT 时也只改一处。<br><br>
+        另外 <code>DllImport</code> 散落在业务代码里会让单测跑不起来（没有真实窗口句柄），集中后可以用接口替换掉。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="a2">
+  <div class="sec-head"><div class="sec-no">03</div><h2>六个核心接口</h2></div>
+  <p class="sec-desc">这六个接口定下来，五个模块就能并行开发，互不阻塞。签名是最终形态，实现可以先空着。</p>
+
+  <h3>① 模块契约：所有功能模块的统一形状</h3>
+<pre class="code"><span class="k">public interface</span> <span class="t">IModule</span>
+{
+    <span class="k">string</span> Id { <span class="k">get</span>; }              <span class="c">// "memory" / "capture" / "archive"</span>
+    <span class="k">string</span> DisplayName { <span class="k">get</span>; }
+    <span class="t">ModuleState</span> State { <span class="k">get</span>; }        <span class="c">// Unloaded / Ready / Busy / Faulted</span>
+
+    <span class="t">Task</span> InitializeAsync(<span class="t">CancellationToken</span> ct);
+    <span class="t">Task</span> ShutdownAsync();
+}
+
+<span class="k">public enum</span> <span class="t">ModuleState</span> { Unloaded, Ready, Busy, Faulted }</pre>
+  <p style="font-size:12.6px;color:var(--ink3);margin-top:-4px">
+    规矩：模块初始化失败不能抛异常到启动流程，只能把自己标成 <code>Faulted</code>，主面板上灰掉那一格。
+  </p>
+
+  <h3>② 热键：统一收口，统一冲突提示</h3>
+<pre class="code"><span class="k">public interface</span> <span class="t">IHotkeyManager</span>
+{
+    <span class="t">HotkeyRegistration</span> Register(<span class="t">HotkeyId</span> id, <span class="t">HotkeyGesture</span> gesture, <span class="t">Action</span> callback);
+    <span class="k">bool</span> TryRebind(<span class="t">HotkeyId</span> id, <span class="t">HotkeyGesture</span> gesture, <span class="k">out</span> <span class="t">HotkeyConflict</span>? conflict);
+
+    <span class="k">event</span> <span class="t">EventHandler</span>&lt;<span class="t">HotkeyConflict</span>&gt;? ConflictDetected;
+}
+
+<span class="c">// 注册失败不抛异常，返回带原因的结果，由 UI 决定怎么提示</span>
+<span class="k">public sealed record</span> <span class="t">HotkeyRegistration</span>(<span class="k">bool</span> Success, <span class="t">HotkeyConflict</span>? Conflict);
+<span class="k">public sealed record</span> <span class="t">HotkeyConflict</span>(<span class="t">HotkeyId</span> Id, <span class="k">int</span> Win32Error, <span class="k">string</span> LikelyOwner);</pre>
+
+  <h3>③ 截图：所有抓屏走这一个入口</h3>
+<pre class="code"><span class="k">public interface</span> <span class="t">ICaptureService</span>
+{
+    <span class="t">Task</span>&lt;<span class="t">CaptureResult</span>&gt; CaptureAsync(<span class="t">CaptureRequest</span> request, <span class="t">CancellationToken</span> ct);
+    <span class="t">Task</span>&lt;<span class="t">BitmapSource</span>&gt; CaptureRegionAsync(<span class="t">ScreenRect</span> region, <span class="t">CancellationToken</span> ct);
+}
+
+<span class="k">public sealed record</span> <span class="t">CaptureRequest</span>(
+    <span class="t">CaptureMode</span> Mode,              <span class="c">// FullScreen / Region / Window / Scrolling</span>
+    <span class="t">ScreenRect</span>? Region,
+    <span class="k">bool</span> FreezeScreen,             <span class="c">// 截图前先冻结画面，避免动画导致重影</span>
+    <span class="k">bool</span> IncludeCursor);
+
+<span class="k">public sealed record</span> <span class="t">CaptureResult</span>(<span class="t">BitmapSource</span> Image, <span class="t">ScreenRect</span> Bounds, <span class="t">DateTimeOffset</span> At);</pre>
+
+  <h3>④ OCR：带坐标，为以后的翻译覆盖层留路</h3>
+<pre class="code"><span class="k">public interface</span> <span class="t">IOcrService</span>
+{
+    <span class="t">Task</span>&lt;<span class="t">OcrResult</span>&gt; RecognizeAsync(<span class="t">BitmapSource</span> image, <span class="k">string</span> languageTag, <span class="t">CancellationToken</span> ct);
+    <span class="t">IReadOnlyList</span>&lt;<span class="k">string</span>&gt; AvailableLanguages { <span class="k">get</span>; }
+}
+
+<span class="c">// 每段都带坐标——现在只用来排序，以后全屏翻译直接复用</span>
+<span class="k">public sealed record</span> <span class="t">OcrBlock</span>(<span class="k">string</span> Text, <span class="t">Rect</span> Bounds, <span class="k">float</span> Confidence);
+<span class="k">public sealed record</span> <span class="t">OcrResult</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">OcrBlock</span>&gt; Blocks, <span class="k">string</span> RawText);</pre>
+
+  <h3>⑤ 结果面板：五个模块共用一张脸</h3>
+<pre class="code"><span class="k">public interface</span> <span class="t">IResultPresenter</span>
+{
+    <span class="t">Task</span>&lt;<span class="k">string</span>?&gt; ShowAsync(<span class="t">ResultContent</span> content, <span class="t">CancellationToken</span> ct);
+}
+
+<span class="c">// 三种内容形态覆盖所有场景，不新增形态就不新增窗口</span>
+<span class="k">public abstract record</span> <span class="t">ResultContent</span>
+{
+    <span class="k">public sealed record</span> <span class="t">Text</span>(<span class="k">string</span> Body, <span class="k">bool</span> ReadOnly = <span class="k">true</span>) : <span class="t">ResultContent</span>;
+    <span class="k">public sealed record</span> <span class="t">List</span>(<span class="t">IReadOnlyList</span>&lt;<span class="t">ListItem</span>&gt; Items) : <span class="t">ResultContent</span>;
+    <span class="k">public sealed record</span> <span class="t">Image</span>(<span class="t">BitmapSource</span> Source, <span class="k">bool</span> CanSave) : <span class="t">ResultContent</span>;
+}</pre>
+
+  <h3>⑥ 文本注入：语音模块唯一需要外部世界配合的地方</h3>
+<pre class="code"><span class="k">public interface</span> <span class="t">ITextInjector</span>
+{
+    <span class="t">Task</span>&lt;<span class="t">InjectResult</span>&gt; InjectAsync(<span class="k">string</span> text, <span class="t">CancellationToken</span> ct);
+}
+
+<span class="k">public enum</span> <span class="t">InjectMethod</span> { Clipboard, UiAutomation, SendInput }
+
+<span class="k">public sealed record</span> <span class="t">InjectResult</span>(
+    <span class="k">bool</span> Success,
+    <span class="t">InjectMethod</span> Used,
+    <span class="k">string</span>? FailureReason);   <span class="c">// 直接给用户看的中文，不要塞异常信息</span></pre>
+
+  <div class="alert a-warn rv">
+    <b>接口里刻意没有的东西</b>
+    没有 <code>IMemoryService</code>、没有 <code>IArchiveService</code>——这两个模块只有一个入口，不需要抽象。
+    <b>接口是用来隔离变化的，不是用来「显得架构好」。</b>热键会换实现（钩子 vs 热键注册）、截图会换引擎（GDI → DXGI）、
+    注入会换策略，这三个才需要接口；解压就是用 7z.dll，换不了。
+  </div>
+</section>
+
+<section id="a3">
+  <div class="sec-head"><div class="sec-no">04</div><h2>IPC 协议</h2></div>
+  <p class="sec-desc">主进程和 Worker 之间只有一种通信：命名管道 + 换行分隔的 JSON。不上 gRPC、不上消息队列——这个体量用不上。</p>
+
+<pre class="code"><span class="c">// 管道名：\\.\pipe\l1desk.{worker}.{pid}</span>
+<span class="c">// 编码：UTF-8，一行一条消息，单条上限 1 MB</span>
+
+<span class="c">// 1. 主进程 → Worker：命令</span>
+{ <span class="s">"v"</span>: 1, <span class="s">"id"</span>: <span class="s">"7f3a"</span>, <span class="s">"cmd"</span>: <span class="s">"asr.start"</span>, <span class="s">"args"</span>: { <span class="s">"sampleRate"</span>: 16000 } }
+
+<span class="c">// 2. Worker → 主进程：中间结果（可多次）</span>
+{ <span class="s">"v"</span>: 1, <span class="s">"id"</span>: <span class="s">"7f3a"</span>, <span class="s">"evt"</span>: <span class="s">"asr.partial"</span>, <span class="s">"data"</span>: { <span class="s">"text"</span>: <span class="s">"我们明天"</span> } }
+
+<span class="c">// 3. Worker → 主进程：终态（每个 id 只发一次）</span>
+{ <span class="s">"v"</span>: 1, <span class="s">"id"</span>: <span class="s">"7f3a"</span>, <span class="s">"evt"</span>: <span class="s">"asr.final"</span>, <span class="s">"data"</span>: { <span class="s">"text"</span>: <span class="s">"我们明天开会"</span> } }
+
+<span class="c">// 4. 出错也用终态，不单独开通道</span>
+{ <span class="s">"v"</span>: 1, <span class="s">"id"</span>: <span class="s">"7f3a"</span>, <span class="s">"evt"</span>: <span class="s">"error"</span>, <span class="s">"data"</span>: { <span class="s">"code"</span>: <span class="s">"MODEL_NOT_FOUND"</span>, <span class="s">"msg"</span>: <span class="s">"语音模型未安装"</span> } }
+
+<span class="c">// 5. 心跳：每 5 秒，任一方 15 秒没收到就判定对方死了</span>
+{ <span class="s">"v"</span>: 1, <span class="s">"id"</span>: <span class="s">"-"</span>, <span class="s">"evt"</span>: <span class="s">"ping"</span>, <span class="s">"data"</span>: { <span class="s">"uptime"</span>: 3021 } }</pre>
+
+  <div class="grid2 rv">
+    <div class="card">
+      <h3 style="margin-top:0">四条硬规则</h3>
+      <ul class="plain" style="margin-bottom:0">
+        <li><b>id 只增不减</b>，用 4 位十六进制循环，便于日志对账</li>
+        <li><b>每个 id 必须有一个终态</b>（final 或 error），否则主进程会一直等</li>
+        <li><b>Worker 不许主动发起业务命令</b>，只能回包和发心跳</li>
+        <li><b>大块数据不走管道</b>——音频/图像用共享内存，管道里只传句柄和偏移</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">为什么不用 WebSocket / gRPC</h3>
+      <p style="font-size:12.8px;color:var(--ink2);margin:0">
+        这两个都要开端口或额外运行时，而命名管道是 Windows 原生的、零依赖、天然支持同机进程间访问控制。<br><br>
+        更实际的理由：<b>管道能带上调用者的安全上下文</b>，Worker 可以校验「连我的确实是主进程」，而不是随便哪个程序都能指挥它清内存。
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="a4">
+  <div class="sec-head"><div class="sec-no">05</div><h2>三条主链路</h2></div>
+  <p class="sec-desc">时序图画清楚，写代码时就不会出现「谁该等谁」的争论。</p>
+
+  <h3>链路 A · 截图 → OCR → 结果面板</h3>
+<pre class="code">用户按 Ctrl+Alt+A
+  │
+  ├─ HotkeyManager 收到 → 校验是否被占用（启动时已探测）
+  │
+  ├─ CaptureService.CaptureAsync(FreezeScreen: true)
+  │     ├─ 先抓一帧全屏并冻结，铺在所有窗口最上层（用户看到画面定住）
+  │     ├─ 显示选区层，等用户拖拽 / 点击窗口 / 按 Esc
+  │     └─ 裁出选区 → BitmapSource
+  │
+  ├─ 进入标注模式（此时是纯 UI，不阻塞）
+  │
+  ├─ 用户点「取字」
+  │     └─ OcrService.RecognizeAsync(image, "zh-Hans-CN")
+  │           └─ 失败且语言包缺失 → 提示并跳转系统设置
+  │
+  └─ ResultPresenter.ShowAsync(Text(body))
+        └─ 用户点复制 → 写剪贴板 → 面板淡出</pre>
+
+  <div class="alert a-info rv">
+    <b>关键点：冻结屏幕必须在抓帧之后、显示选区之前</b>
+    顺序错了就会出现「选区框跟着视频动」的诡异效果。做法是抓一帧全屏位图，用一个无边框全屏窗显示它，
+    用户在这个静态图上选，选完直接从位图裁剪——这样即使底下在放视频，截出来的也是按下快捷键那一刻的画面。
+  </div>
+
+  <h3>链路 B · 长按左 Ctrl 说话</h3>
+<pre class="code">WH_KEYBOARD_LL 回调（必须在 10ms 内返回！）
+  │
+  ├─ VK_LCONTROL down → 记下时间，启动 600ms 定时器，同时开始写环形缓冲
+  │
+  ├─ 定时器到点（期间没有任何其它键/鼠标事件）
+  │     ├─ 置 flag = Recording
+  │     ├─ 发「叮」提示音 + 显示浮条
+  │     └─ 把环形缓冲里的 600ms 音频接到录音流前面
+  │
+  ├─ 判定窗口内出现其它输入 → 取消，静默返回（不响提示音）
+  │
+  └─ VK_LCONTROL up
+        ├─ 停止录音 → 发送到 AsrWorker（共享内存传音频）
+        ├─ 收到 asr.final → 文本清洗（去口头语、补标点、替换词典）
+        ├─ 显示 300ms 可撤回窗口
+        └─ TextInjector.InjectAsync() → 剪贴板粘贴优先</pre>
+
+  <div class="alert a-bad rv">
+    <b>全局钩子有一个「静默失效」的坑</b>
+    Windows 对低级钩子有超时限制（<code>LowLevelHooksTimeout</code>，默认约 300ms，某些系统被调得更短）。
+    回调如果超时，系统会<b>直接把你的钩子摘掉，不报错、不通知</b>——表现就是「用着用着语音键失灵了」。<br><br>
+    所以回调里只能做三件事：读 <code>vkCode</code>、打时间戳、投递到队列。<b>绝对不能在里面做识别、读文件、等锁。</b>
+    这也是为什么钩子要跑在独立线程而不是 UI 线程——UI 一卡，钩子就死了。
+  </div>
+
+  <h3>链路 C · 内存自动清理</h3>
+<pre class="code">每秒一次（Timer，非 UI 线程）
+  │
+  ├─ GlobalMemoryStatusEx → dwMemoryLoad
+  ├─ 推入 30 位环形缓冲
+  │
+  ├─ 缓冲全为 1（连续 30 秒 ≥ 85%）
+  │     ├─ 检查：全屏？录屏中？解压中？→ 是则推迟
+  │     ├─ 检查：距上次清理 &lt; 5 分钟？→ 是则忽略
+  │     └─ 发命令给 MemWorker：{ "cmd": "clean", "mask": 0b110111 }
+  │
+  └─ MemWorker 执行 8 个 API → 回 { "before": 87, "after": 71 }
+        └─ 托盘气泡显示变化 + 桌宠出汗动画</pre>
+
+  <div class="alert a-warn rv">
+    <b>采样必须避开 UI 线程</b>
+    <code>GlobalMemoryStatusEx</code> 本身很便宜（微秒级），但如果你把它放在 Dispatcher 定时器里，
+    一旦 UI 在忙（比如正在拖窗口），采样就会被延迟，导致「连续 30 秒」的判定失真。
+    用 <code>System.Threading.Timer</code> 独立跑，把结果投递回 UI 只用于显示。
+  </div>
+</section>
+
+<section id="a5">
+  <div class="sec-head"><div class="sec-no">06</div><h2>配置与存储</h2></div>
+  <p class="sec-desc">设置存纯文本 JSON，历史数据存 SQLite。前者为了「能排查、能备份、能手工改」，后者为了「能查得快」。</p>
+
+<pre class="code"><span class="c">// %AppData%\L1Desk\config.json　（明文、带版本号、可手工编辑）</span>
+{
+  <span class="s">"schemaVersion"</span>: 1,
+  <span class="s">"general"</span>: {
+    <span class="s">"launchAtLogin"</span>: <span class="k">true</span>,
+    <span class="s">"language"</span>: <span class="s">"zh-CN"</span>,
+    <span class="s">"firstRunDone"</span>: <span class="k">true</span>
+  },
+  <span class="s">"hotkeys"</span>: {
+    <span class="s">"capture"</span>: <span class="s">"Ctrl+Alt+A"</span>,
+    <span class="s">"cleanMemory"</span>: <span class="s">"Ctrl+F1"</span>,
+    <span class="s">"record"</span>: <span class="s">"Ctrl+Alt+R"</span>,
+    <span class="s">"voice"</span>: { <span class="s">"key"</span>: <span class="s">"LeftCtrl"</span>, <span class="s">"holdMs"</span>: 600, <span class="s">"enabled"</span>: <span class="k">true</span> }
+  },
+  <span class="s">"memory"</span>: {
+    <span class="s">"threshold"</span>: 85,
+    <span class="s">"sustainSeconds"</span>: 30,
+    <span class="s">"intervalMinutes"</span>: 30,
+    <span class="s">"cooldownMinutes"</span>: 5,
+    <span class="s">"skipWhenBelow"</span>: 70,
+    <span class="s">"regions"</span>: [<span class="s">"workingSet"</span>, <span class="s">"systemFileCache"</span>, <span class="s">"standbyPriority0"</span>,
+                 <span class="s">"registryCache"</span>, <span class="s">"combineLists"</span>, <span class="s">"modifiedFileCache"</span>]
+  },
+  <span class="s">"capture"</span>: { <span class="s">"saveDir"</span>: <span class="s">"%USERPROFILE%\\Pictures\\L1Desk"</span>, <span class="s">"format"</span>: <span class="s">"png"</span> },
+  <span class="s">"archive"</span>: { <span class="s">"contextMenu"</span>: <span class="k">true</span>, <span class="s">"openFolderAfter"</span>: <span class="k">true</span> },
+  <span class="s">"wallpaper"</span>: { <span class="s">"mode"</span>: <span class="s">"static"</span>, <span class="s">"pauseOnFullscreen"</span>: <span class="k">true</span>, <span class="s">"fpsOnBattery"</span>: 15 },
+  <span class="s">"speech"</span>: { <span class="s">"model"</span>: <span class="s">"zipformer-zh-en-int8"</span>, <span class="s">"injectMethod"</span>: <span class="s">"auto"</span> },
+  <span class="s">"secrets"</span>: { <span class="s">"translateApiKey"</span>: <span class="s">"enc:AESGCM:..."</span> }
+}</pre>
+
+  <div class="grid2 rv">
+    <div class="card">
+      <h3 style="margin-top:0">目录布局</h3>
+      <pre class="tree" style="margin:0;font-size:11.6px">%AppData%\L1Desk\
+├─ config.json          <span class="d">设置</span>
+├─ models\              <span class="d">语音模型，可整体删除</span>
+├─ logs\
+│   └─ 2026-12-02.log   <span class="d">按天切，留 7 天</span>
+├─ cache\               <span class="d">缩略图、临时截图</span>
+└─ data.db              <span class="d">剪贴板历史、触发记录</span></pre>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">三条存储规矩</h3>
+      <ul class="plain" style="margin-bottom:0">
+        <li><b>config.json 必须能手工改</b>——用户发给你，你就能定位问题</li>
+        <li><b>secrets 单独加密</b>——用 DPAPI（<code>ProtectedData</code>），绑当前用户，拷到别的机器解不开</li>
+        <li><b>schemaVersion 只增不减</b>——升级时按版本号逐级迁移，绝不删旧字段</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="alert a-warn rv">
+    <b>升级不能丢配置，这是个常见翻车点</b>
+    安装包升级时会覆盖程序目录，但 <code>%AppData%</code> 不动——所以配置天然保留。
+    真正会丢的是「用户把软件装在 U 盘/绿色版」的情况，那时配置会写到程序目录旁边。
+    <b>要检测：如果程序目录可写，就优先用便携模式</b>，并在设置里显示当前配置文件路径，让用户知道东西在哪。
+  </div>
+</section>
+
+<section id="a6">
+  <div class="sec-head"><div class="sec-no">07</div><h2>线程与钩子规则</h2></div>
+  <p class="sec-desc">这台机器只有 4 核 4 线程。线程模型不能照搬「一个任务一个线程」，必须收敛。</p>
+
+  <table class="rv">
+    <thead><tr><th style="width:150px">线程</th><th style="width:110px">类型</th><th>职责</th><th style="width:200px">绝对不允许</th></tr></thead>
+    <tbody>
+      <tr><td><strong>UI 线程</strong></td><td>STA</td><td>窗口、托盘、动画、Dispatcher</td><td>任何 IO、任何 <code>.Result</code> / <code>.Wait()</code></td></tr>
+      <tr><td><strong>钩子线程</strong></td><td>STA + 消息循环</td><td>键盘/鼠标低级钩子，只做判定和投递</td><td>耗时超过 10ms、等锁、读文件</td></tr>
+      <tr><td><strong>采样线程</strong></td><td>Timer 回调</td><td>每秒读一次内存、CPU、磁盘</td><td>直接改 UI（要 Dispatcher 投递）</td></tr>
+      <tr><td><strong>工作队列</strong></td><td>Task + SemaphoreSlim</td><td>解压、转码、OCR 等 CPU 任务</td><td>并发超过 <code>ProcessorCount - 1</code></td></tr>
+      <tr><td><strong>IPC 读线程</strong></td><td>每个 Worker 一条</td><td>读管道、反序列化、投递事件</td><td>在回调里做重活</td></tr>
+    </tbody>
+  </table>
+
+  <div class="alert a-bad rv">
+    <b>4 核机器的并发上限：3</b>
+    <code>Environment.ProcessorCount - 1</code>。因为主进程 + Worker 本身要占核，再开满 4 个 CPU 密集任务会让整个系统卡住——
+    用户会以为「你的软件把电脑搞卡了」，而不是「我正在解压一个大文件」。<br><br>
+    队列要能<b>显示排队状态</b>（「第 2 个，共 3 个」），而不是让用户对着一个不动的进度条猜。
+  </div>
+
+  <h3>三个容易踩的线程坑</h3>
+  <table class="rv">
+    <thead><tr><th style="width:180px">坑</th><th>症状</th><th style="width:250px">正确做法</th></tr></thead>
+    <tbody>
+      <tr><td><strong>钩子装错线程</strong></td><td>装上后过一会儿就失灵，重启才好</td><td>钩子必须装在<b>有消息循环的独立 STA 线程</b>；装在 UI 线程会被界面卡顿拖死</td></tr>
+      <tr><td><strong>WPF 跨线程改集合</strong></td><td>偶发 <code>NotSupportedException</code>，很难复现</td><td>用 <code>ObservableCollection</code> 只在 UI 线程改；后台结果先存 <code>List</code>，再整体替换</td></tr>
+      <tr><td><strong>async void</strong></td><td>异常被吞，程序静默出错</td><td>除事件处理器外一律 <code>async Task</code>；事件处理器里也必须包 try/catch 并写日志</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="a7">
+  <div class="sec-head"><div class="sec-no">08</div><h2>权限模型</h2></div>
+  <p class="sec-desc">管理员权限是小白产品最敏感的东西。核心原则：<b>只在必须的时候、只在必须的进程里提权</b>。</p>
+
+  <div class="grid2 rv">
+    <div class="card">
+      <h3 style="margin-top:0">错误做法</h3>
+      <ul class="plain" style="margin-bottom:0">
+        <li>整个程序 <code>requireAdministrator</code>——每次开机弹 UAC，用户会关掉自启</li>
+        <li>每次点「清理」弹一次 UAC——用两次就烦了</li>
+        <li>让用户在任务管理器里手动「以管理员身份运行」——小白不会</li>
+      </ul>
+    </div>
+    <div class="card" style="border-color:#CBE7D2;background:#FBFEFC">
+      <h3 style="margin-top:0">正确做法</h3>
+      <ul class="plain" style="margin-bottom:0">
+        <li>主程序 <code>asInvoker</code>，永不提权</li>
+        <li>安装时注册一个<b>计划任务</b>（RunLevel = Highest），指向 MemWorker</li>
+        <li>需要清理时主程序用 <code>schtasks /run</code> 触发它，<b>不弹 UAC</b></li>
+        <li>MemWorker 干完活就退出，不常驻</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="alert a-info rv">
+    <b>为什么「计划任务」这个做法能绕开 UAC</b>
+    计划任务在创建时（安装阶段）就由用户授权过一次，之后由系统服务（Task Scheduler）以配置的身份启动，
+    不再经过 UAC 交互。这是 Windows 官方支持的机制，不是漏洞。<br><br>
+    代价：安装时必须提权一次（这很正常，所有安装程序都这样），并且杀软可能会检查任务项——
+    <b>要给它起一个可读的名字</b>（「L1 Desk 内存服务」），别用随机字符串，否则会被当成可疑程序。
+  </div>
+
+  <div class="alert a-warn rv">
+    <b>另一个权限坑：抓不到提权窗口</b>
+    UAC 弹窗、任务管理器、以管理员运行的程序——它们的窗口对普通权限进程是「不可见」的，DXGI 抓到的是黑块。
+    这不是 bug，是 Windows 的安全设计（UIPI）。<b>要在文档里写清楚</b>，别让用户以为是截图功能坏了。
+  </div>
+</section>
+
+<section id="a8">
+  <div class="sec-head"><div class="sec-no">09</div><h2>构建与打包</h2></div>
+  <p class="sec-desc">这里有一个要更正的地方：上一版我说「trimming 后业务代码 8MB」，WPF 其实不支持 trimming。</p>
+
+  <div class="alert a-bad rv">
+    <b>更正：WPF 不支持 <code>PublishTrimmed</code></b>
+    <code>PublishTrimmed</code> 只对控制台/类库/部分 WinForms 场景有效，WPF 的 XAML 运行时反射会让裁剪器误删类型，
+    官方明确不支持。所以体积只能靠 <code>PublishSingleFile</code> + <code>EnableCompressionInSingleFile</code> 压。
+  </div>
+
+<pre class="code"><span class="c"># 发布方式：普通目录 + 安装包（不用单文件）</span>
+dotnet publish src/L1Desk.App -c Release -r win-x64 --self-contained true `
+    -p:PublishSingleFile=false `
+    -p:ReadyToRun=false `
+    -o publish/app</pre>
+
+  <div class="grid2 rv">
+    <div class="card">
+      <h3 style="margin-top:0">为什么不用单文件</h3>
+      <p style="font-size:12.8px;color:var(--ink2);margin:0">
+        单文件 exe 第一次启动要把内嵌的原生库解压到 <code>%TEMP%</code>，几百 MB 的运行时解压要 2–4 秒——
+        直接违背「3 秒内看到桌宠」的指标。<br><br>
+        我们本来就有安装包，安装时展开成目录，启动就快。省下的时间比「只有一个 exe」的仪式感值钱。
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">ReadyToRun 要不要开</h3>
+      <p style="font-size:12.8px;color:var(--ink2);margin:0">
+        开：启动快约 30–40%，体积增加约 40MB。<br>
+        不开：启动慢一点，体积小。<br><br>
+        <b>建议先不开，量一次冷启动。</b>如果超过 2 秒再开——别凭感觉优化。
+      </p>
+    </div>
+  </div>
+
+  <table class="rv" style="margin-top:12px">
+    <thead><tr><th style="width:150px">产物</th><th style="width:110px">预估体积</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><strong>publish/app/</strong></td><td class="star">58–65 MB</td><td>self-contained WPF，未压缩</td></tr>
+      <tr><td><strong>L1DeskSetup.exe</strong></td><td class="star">110–130 MB</td><td>+ ffmpeg(80) + 7z(1.5) + libmpv(30) + 素材，LZMA2 压过</td></tr>
+      <tr><td><strong>语音模型包</strong></td><td class="star">约 250 MB</td><td>可选组件，勾了才装</td></tr>
+      <tr><td><strong>安装后占用</strong></td><td class="star">约 420 MB</td><td>含全部组件与模型</td></tr>
+    </tbody>
+  </table>
+
+  <div class="alert a-info rv">
+    <b>安装包要处理的五件事</b>
+    ① 检测 .NET 运行时（self-contained 则跳过）；② 申请一次管理员权限注册计划任务；
+    ③ 注册右键菜单（<code>HKCU</code>，可勾选）；④ 检测 360/火绒并提示加白；
+    ⑤ 卸载时清理计划任务、右键菜单、<code>%AppData%</code>（询问用户是否保留配置）。
+  </div>
+</section>
+
+<section id="a9">
+  <div class="sec-head"><div class="sec-no">10</div><h2>阶段 0 任务拆分</h2></div>
+  <p class="sec-desc">十项，两周。顺序按依赖排，不按重要性排——有些东西必须先有，否则后面全在返工。</p>
+
+  <table class="rv">
+    <thead><tr>
+      <th style="width:34px">#</th><th style="width:150px">任务</th><th>交付内容</th>
+      <th style="width:66px">工期</th><th style="width:190px">验收</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="star">01</td><td><strong>解决方案骨架</strong></td><td>9 个工程 + 依赖方向 + 目录规范 + 全局 <code>Directory.Build.props</code></td><td class="star">0.5 天</td><td class="star">能编译，空工程全部引用正确</td></tr>
+      <tr><td class="star">02</td><td><strong>单实例与生命周期</strong></td><td>互斥量、第二实例唤起已运行窗口、优雅退出</td><td class="star">0.5 天</td><td class="star">双击两次只开一个窗口</td></tr>
+      <tr><td class="star">03</td><td><strong>托盘与右键菜单</strong></td><td>H.NotifyIcon、图标三态（正常/警告/清理中）、菜单项与快捷键提示</td><td class="star">1 天</td><td class="star">各状态图标切换正确</td></tr>
+      <tr><td class="star">04</td><td><strong>桌宠窗口</strong></td><td>透明无边框、置顶、点击穿透区域、拖拽、贴边吸附、位置记忆</td><td class="star">2 天</td><td class="star">拖到屏幕边缘自动吸附；重启位置不变</td></tr>
+      <tr><td class="star">05</td><td><strong>主面板六宫格</strong></td><td>卡片布局、悬停动效、模块状态（可用/灰掉/忙碌）、进入设置</td><td class="star">1.5 天</td><td class="star">Faulted 模块显示为灰且不可点</td></tr>
+      <tr><td class="star">06</td><td><strong>热键注册器</strong></td><td>统一注册/改键/冲突检测、失败返回原因、导入导出</td><td class="star">1.5 天</td><td class="star">Ctrl+Alt+A 被占时能报出「可能是 QQ」</td></tr>
+      <tr><td class="star">07</td><td><strong>按键拾取器</strong></td><td>全屏拾取窗、显示键名、识别左右 Ctrl、拒绝 Win/Alt/Esc/Tab</td><td class="star">1 天</td><td class="star">在 60% 键盘上也能设好</td></tr>
+      <tr><td class="star">08</td><td><strong>配置与存储</strong></td><td>config.json 读写、schemaVersion、DPAPI 加密字段、便携模式检测</td><td class="star">1 天</td><td class="star">手工改 json 后重启生效</td></tr>
+      <tr><td class="star">09</td><td><strong>结果面板</strong></td><td>统一浮层：文本/列表/图片三种内容 + 动作按钮 + 淡入淡出</td><td class="star">1 天</td><td class="star">三种内容都能正确渲染与复制</td></tr>
+      <tr><td class="star">10</td><td><strong>Worker 框架 + 安装包</strong></td><td>命名管道 IPC、进程守护与重启、Inno Setup 脚本、计划任务注册</td><td class="star">1.5 天</td><td class="star">kill 掉 Worker 能自动拉起；卸载无残留</td></tr>
+    </tbody>
+  </table>
+
+  <div class="alert a-good rv">
+    <b>阶段 0 结束时你应该能做的事</b>
+    · 双击安装包 → 装完自动出现桌宠<br>
+    · 右键桌宠 → 七个菜单项都在（点了提示「该功能开发中」）<br>
+    · 设置里改语音键 → 能拾取、能测试、能保存<br>
+    · 托盘图标显示实时内存百分比<br>
+    · 任务管理器里只有一个主进程（Worker 还没被拉起）<br>
+    · 卸载 → 注册表、计划任务、右键菜单全部清干净<br><br>
+    <b>这六件事做到了，后面每加一个模块都是「填格子」，不会再动地基。</b>
+  </div>
+</section>
+
+<div class="doc-foot">
+  <b>合并说明</b>　本文件由 <code>L1Desk_产品方案_v0.5.html</code> 与 <code>L1Desk_架构设计_v0.1.html</code> 原文合并，
+  章节正文未改写、未删减，仅统一了封面、目录与分册标题；两册各自的编号体系保持不变。<br>
+  <b>版本</b>　产品方案 v0.5（2026-12-02 16:54）· 架构设计 v0.1（2026-12-02 16:55）　<b>合并时间</b>　2026-12-03
+</div>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var seen=new WeakSet();
+  function countUp(el){
+    if(seen.has(el))return; seen.add(el);
+    var t=parseFloat(el.getAttribute('data-n')),t0=null,d=900,dec=(t%1!==0)?1:0;
+    function s(x){ if(!t0)t0=x; var p=Math.min((x-t0)/d,1),e=1-Math.pow(1-p,3);
+      el.textContent=(t*e).toFixed(dec); if(p<1)requestAnimationFrame(s); }
+    requestAnimationFrame(s);
+  }
+  var rvs=document.querySelectorAll('.rv');
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  },{threshold:.1,rootMargin:'0px 0px -40px 0px'});
+  rvs.forEach(function(el){io.observe(el)});
+
+  var links=[].slice.call(document.querySelectorAll('.toc a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function onScroll(){
+    var y=window.scrollY+120,idx=0;
+    secs.forEach(function(s,i){ if(s&&s.offsetTop<=y) idx=i; });
+    links.forEach(function(a,i){ a.classList.toggle('on',i===idx); });
+  }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+})();
+</script>
+</body>
+</html>
